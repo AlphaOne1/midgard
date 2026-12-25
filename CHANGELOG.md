@@ -2,11 +2,19 @@
      SPDX-License-Identifier: MPL-2.0
 -->
 
-Release Next
-============
+Release 0.4.0
+=============
 
 - changed to self-maintained GoReportCard
 - dependency updates
+- reworked access log middleware. The logged fields are now configurable via
+  `accesslog.WithFields` and the new packages `accesslog/field` and `accesslog/cond`,
+  including arbitrary request headers, conditions (e.g. trusted proxies), formatting,
+  grouping and length limits. **Breaking:** without configuration only the path is logged;
+  use `accesslog.WithStandardLogs()` to log client, method, path, correlation ID, user and
+  traceparent. The key `target` was renamed to `path`.
+- added `field.ClientIP` to log the client's IP address behind trusted proxies, based on
+  the new `helper.ClientIP`, which evaluates the `X-Forwarded-For` chain
 
 Release 0.3.0
 =============

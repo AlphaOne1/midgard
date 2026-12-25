@@ -52,6 +52,30 @@ type LocalLimit struct {
 	lastIter time.Time
 }
 
+// New creates a new local rate limiter.
+func New(options ...func(*LocalLimit) error) (*LocalLimit, error) {
+	const DefaultSleepInterval = 100 * time.Millisecond
+	const DefaultDropTimeout = 100 * time.Millisecond
+	const DefaultMaxDrops = 1_000
+
+	limit := LocalLimit{
+		TargetRate:    1,
+		SleepInterval: DefaultSleepInterval,
+		DropTimeout:   DefaultDropTimeout,
+		drops:         make(chan drop),
+		MaxDrops:      DefaultMaxDrops,
+		dropStarted:   atomic.Bool{},
+	}
+
+	for _, opt := range options {
+		if err := opt(&limit); err != nil {
+			return nil, err
+		}
+	}
+
+	return &limit, nil
+}
+
 // Stop sets the stop marker, so the drop generator can stop eventually.
 func (l *LocalLimit) Stop() {
 	l.stop.Store(true)
@@ -167,28 +191,4 @@ func WithTargetRate(r float64) func(l *LocalLimit) error {
 
 		return nil
 	}
-}
-
-// New creates a new local rate limiter.
-func New(options ...func(*LocalLimit) error) (*LocalLimit, error) {
-	const DefaultSleepInterval = 100 * time.Millisecond
-	const DefaultDropTimeout = 100 * time.Millisecond
-	const DefaultMaxDrops = 1_000
-
-	limit := LocalLimit{
-		TargetRate:    1,
-		SleepInterval: DefaultSleepInterval,
-		DropTimeout:   DefaultDropTimeout,
-		drops:         make(chan drop),
-		MaxDrops:      DefaultMaxDrops,
-		dropStarted:   atomic.Bool{},
-	}
-
-	for _, opt := range options {
-		if err := opt(&limit); err != nil {
-			return nil, err
-		}
-	}
-
-	return &limit, nil
 }

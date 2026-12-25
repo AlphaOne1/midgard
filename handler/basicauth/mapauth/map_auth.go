@@ -19,6 +19,23 @@ type MapAuthenticator struct {
 	auths map[string]string // map containing username-password pairs
 }
 
+// New creates a new MapAuthenticator with the given configuration.
+func New(options ...func(a *MapAuthenticator) error) (*MapAuthenticator, error) {
+	authenticator := MapAuthenticator{}
+
+	for _, opt := range options {
+		if err := opt(&authenticator); err != nil {
+			return nil, err
+		}
+	}
+
+	if len(authenticator.auths) == 0 {
+		return nil, ErrNoAuthorizations
+	}
+
+	return &authenticator, nil
+}
+
 // Authenticate checks if a given username has the given password entry
 // identical in the internal auths map.
 func (a *MapAuthenticator) Authenticate(username, password string) (bool, error) {
@@ -52,21 +69,4 @@ func WithAuths(auths map[string]string) func(a *MapAuthenticator) error {
 
 		return nil
 	}
-}
-
-// New creates a new MapAuthenticator with the given configuration.
-func New(options ...func(a *MapAuthenticator) error) (*MapAuthenticator, error) {
-	authenticator := MapAuthenticator{}
-
-	for _, opt := range options {
-		if err := opt(&authenticator); err != nil {
-			return nil, err
-		}
-	}
-
-	if len(authenticator.auths) == 0 {
-		return nil, ErrNoAuthorizations
-	}
-
-	return &authenticator, nil
 }
