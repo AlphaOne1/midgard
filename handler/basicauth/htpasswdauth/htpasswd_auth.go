@@ -27,6 +27,23 @@ type HTPassWDAuth struct {
 	auth *htpasswd.File
 }
 
+// New creates a new htpasswd authenticator.
+func New(options ...func(*HTPassWDAuth) error) (*HTPassWDAuth, error) {
+	auth := HTPassWDAuth{}
+
+	for _, opt := range options {
+		if err := opt(&auth); err != nil {
+			return nil, err
+		}
+	}
+
+	if auth.auth == nil {
+		return nil, ErrEmptyInput
+	}
+
+	return &auth, nil
+}
+
 // Authorize checks if for a given username the password hash matches the
 // one stored in the used htpasswd file.
 func (a *HTPassWDAuth) Authorize(username, password string) (bool, error) {
@@ -75,21 +92,4 @@ func WithAuthFile(fileName string) func(a *HTPassWDAuth) error {
 
 		return WithAuthInput(input)(auth)
 	}
-}
-
-// New creates a new htpasswd authenticator.
-func New(options ...func(*HTPassWDAuth) error) (*HTPassWDAuth, error) {
-	auth := HTPassWDAuth{}
-
-	for _, opt := range options {
-		if err := opt(&auth); err != nil {
-			return nil, err
-		}
-	}
-
-	if auth.auth == nil {
-		return nil, ErrEmptyInput
-	}
-
-	return &auth, nil
 }
