@@ -2,8 +2,8 @@
      SPDX-License-Identifier: MPL-2.0
 -->
 
-Release Next
-============
+Release 0.4.0
+=============
 
 - changed to self-maintained GoReportCard
 - dependency updates
