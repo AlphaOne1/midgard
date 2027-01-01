@@ -52,68 +52,6 @@ type LocalLimit struct {
 	lastIter time.Time
 }
 
-// WithDropTimeout sets the timeout a process calling Limit will wait, before
-// giving up to get a drop.
-func WithDropTimeout(d time.Duration) func(l *LocalLimit) error {
-	return func(l *LocalLimit) error {
-		l.DropTimeout = max(0*time.Second, d)
-
-		return nil
-	}
-}
-
-// WithMaxDropsAbsolute sets the maximum number of drops to be stored before
-// dismissing them. This is to save the server from a flood of requests after
-// a longer period of no requests.
-func WithMaxDropsAbsolute(d int64) func(l *LocalLimit) error {
-	return func(l *LocalLimit) error {
-		l.MaxDrops = d
-
-		return nil
-	}
-}
-
-// WithMaxDropsInterval sets the maximum number of drops to be stored before
-// dismissing them. Other than WithMaxDropsAbsolute it calculates the number of
-// drops to store depending on the TargetRate parameter.
-// This method must be called after setting the TargetRate. Otherwise, the defaults
-// are used.
-func WithMaxDropsInterval(d time.Duration) func(l *LocalLimit) error {
-	return func(l *LocalLimit) error {
-		l.MaxDrops = max(1, int64(l.TargetRate*d.Seconds()))
-
-		return nil
-	}
-}
-
-// WithSleepInterval sets the interval for the drop generator in which new drops are
-// generated. New drops are generated for the last passed interval. Fractional drops
-// are stored to be used in the next iteration.
-func WithSleepInterval(i time.Duration) func(l *LocalLimit) error {
-	return func(l *LocalLimit) error {
-		if i <= 0 {
-			return ErrZeroSleepTime
-		}
-
-		l.SleepInterval = i
-
-		return nil
-	}
-}
-
-// WithTargetRate sets the requested rate of drops per second.
-func WithTargetRate(r float64) func(l *LocalLimit) error {
-	return func(l *LocalLimit) error {
-		if r <= 0 {
-			return ErrZeroRate
-		}
-
-		l.TargetRate = r
-
-		return nil
-	}
-}
-
 // New creates a new local rate limiter.
 func New(options ...func(*LocalLimit) error) (*LocalLimit, error) {
 	const DefaultSleepInterval = 100 * time.Millisecond
@@ -190,5 +128,67 @@ func (l *LocalLimit) run() {
 		}
 
 		l.lastIter = time.Now()
+	}
+}
+
+// WithDropTimeout sets the timeout a process calling Limit will wait, before
+// giving up to get a drop.
+func WithDropTimeout(d time.Duration) func(l *LocalLimit) error {
+	return func(l *LocalLimit) error {
+		l.DropTimeout = max(0*time.Second, d)
+
+		return nil
+	}
+}
+
+// WithMaxDropsAbsolute sets the maximum number of drops to be stored before
+// dismissing them. This is to save the server from a flood of requests after
+// a longer period of no requests.
+func WithMaxDropsAbsolute(d int64) func(l *LocalLimit) error {
+	return func(l *LocalLimit) error {
+		l.MaxDrops = d
+
+		return nil
+	}
+}
+
+// WithMaxDropsInterval sets the maximum number of drops to be stored before
+// dismissing them. Other than WithMaxDropsAbsolute it calculates the number of
+// drops to store depending on the TargetRate parameter.
+// This method must be called after setting the TargetRate. Otherwise, the defaults
+// are used.
+func WithMaxDropsInterval(d time.Duration) func(l *LocalLimit) error {
+	return func(l *LocalLimit) error {
+		l.MaxDrops = max(1, int64(l.TargetRate*d.Seconds()))
+
+		return nil
+	}
+}
+
+// WithSleepInterval sets the interval for the drop generator in which new drops are
+// generated. New drops are generated for the last passed interval. Fractional drops
+// are stored to be used in the next iteration.
+func WithSleepInterval(i time.Duration) func(l *LocalLimit) error {
+	return func(l *LocalLimit) error {
+		if i <= 0 {
+			return ErrZeroSleepTime
+		}
+
+		l.SleepInterval = i
+
+		return nil
+	}
+}
+
+// WithTargetRate sets the requested rate of drops per second.
+func WithTargetRate(r float64) func(l *LocalLimit) error {
+	return func(l *LocalLimit) error {
+		if r <= 0 {
+			return ErrZeroRate
+		}
+
+		l.TargetRate = r
+
+		return nil
 	}
 }

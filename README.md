@@ -148,6 +148,7 @@ finalHandler := midgard.StackMiddlewareHandler(
     []midgard.Middleware{
         helper.Must(correlation.New()),
         helper.Must(accesslog.New(
+            accesslog.WithStandardLogs(),
             accesslog.WithLogLevel(slog.LevelDebug))),
         helper.Must(cors.New(
             cors.WithMethods([]string{http.MethodGet}),
@@ -167,6 +168,7 @@ newMiddleware:= midgard.StackMiddleware(
     []midgard.Middleware{
         helper.Must(correlation.New()),
         helper.Must(accesslog.New(
+            accesslog.WithStandardLogs(),
             accesslog.WithLogLevel(slog.LevelDebug))),
         helper.Must(cors.New(
             cors.WithMethods([]string{http.MethodGet}),
@@ -181,6 +183,7 @@ The native solution for this would be to nest the calls to the middleware like t
 ```go
 finalHandler := helper.Must(correlation.New())(
                     helper.Must(accesslog.New(
+                        accesslog.WithStandardLogs(),
                         accesslog.WithLogLevel(slog.LevelDebug)))(
                         helper.Must(cors.New(
                             cors.WithMethods([]string{http.MethodGet}),

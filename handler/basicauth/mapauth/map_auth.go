@@ -19,23 +19,6 @@ type MapAuthenticator struct {
 	auths map[string]string // map containing username-password pairs
 }
 
-// WithAuths sets the allowed username-password combinations.
-func WithAuths(auths map[string]string) func(a *MapAuthenticator) error {
-	return func(a *MapAuthenticator) error {
-		if len(auths) == 0 {
-			return ErrNoAuthorizations
-		}
-
-		if len(a.auths) == 0 {
-			a.auths = make(map[string]string, len(auths))
-		}
-
-		maps.Copy(a.auths, auths)
-
-		return nil
-	}
-}
-
 // New creates a new MapAuthenticator with the given configuration.
 func New(options ...func(a *MapAuthenticator) error) (*MapAuthenticator, error) {
 	authenticator := MapAuthenticator{}
@@ -69,4 +52,21 @@ func (a *MapAuthenticator) Authenticate(username, password string) (bool, error)
 	pass, passFound := a.auths[username]
 
 	return passFound && pass == password, nil
+}
+
+// WithAuths sets the allowed username-password combinations.
+func WithAuths(auths map[string]string) func(a *MapAuthenticator) error {
+	return func(a *MapAuthenticator) error {
+		if len(auths) == 0 {
+			return ErrNoAuthorizations
+		}
+
+		if len(a.auths) == 0 {
+			a.auths = make(map[string]string, len(auths))
+		}
+
+		maps.Copy(a.auths, auths)
+
+		return nil
+	}
 }

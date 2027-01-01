@@ -41,6 +41,7 @@ func main() {
 		[]defs.Middleware{
 			helper.Must(correlation.New()),
 			helper.Must(accesslog.New(
+				accesslog.WithStandardLogs(),
 				accesslog.WithLogLevel(slog.LevelDebug))),
 			helper.Must(cors.New(
 				cors.WithHeaders([]string{"X-Correlation-ID"}),
