@@ -52,61 +52,6 @@ type LocalLimit struct {
 	lastIter time.Time
 }
 
-// Stop sets the stop marker, so the drop generator can stop eventually.
-func (l *LocalLimit) Stop() {
-	l.stop.Store(true)
-}
-
-// Limit gives true, if the rate limit is not yet exceeded, otherwise false.
-// If there are currently no drops to exhaust, it will wait the configured
-// DropTimeout for a drop.
-func (l *LocalLimit) Limit() bool {
-	if !l.dropStarted.Load() {
-		l.dropStartOnce.Do(func() { go l.run() })
-	}
-
-	dropped := false
-
-	select {
-	case <-l.drops:
-		dropped = true
-	case <-time.After(l.DropTimeout):
-	}
-
-	return dropped
-}
-
-// run generates the drops. It is called internally as a go routine.
-func (l *LocalLimit) run() {
-	l.dropStarted.Store(true)
-	l.lastIter = time.Now()
-
-	var iterTime time.Duration
-	var drops float64
-	var fillDrops int64
-
-	for !l.stop.Load() {
-		time.Sleep(l.SleepInterval)
-		iterTime = time.Since(l.lastIter)
-		drops = iterTime.Seconds()*l.TargetRate + l.overflow
-
-		fillDrops = min(l.MaxDrops-int64(len(l.drops)), int64(drops))
-
-		for range fillDrops {
-			l.drops <- drop{}
-		}
-
-		if fillDrops == int64(drops) {
-			l.overflow = drops - float64(int64(drops))
-		} else {
-			// if we had to cut the drops, there is also no overflow
-			l.overflow = 0
-		}
-
-		l.lastIter = time.Now()
-	}
-}
-
 // WithDropTimeout sets the timeout a process calling Limit will wait, before
 // giving up to get a drop.
 func WithDropTimeout(d time.Duration) func(l *LocalLimit) error {
@@ -191,4 +136,59 @@ func New(options ...func(*LocalLimit) error) (*LocalLimit, error) {
 	}
 
 	return &limit, nil
+}
+
+// Stop sets the stop marker, so the drop generator can stop eventually.
+func (l *LocalLimit) Stop() {
+	l.stop.Store(true)
+}
+
+// Limit gives true, if the rate limit is not yet exceeded, otherwise false.
+// If there are currently no drops to exhaust, it will wait the configured
+// DropTimeout for a drop.
+func (l *LocalLimit) Limit() bool {
+	if !l.dropStarted.Load() {
+		l.dropStartOnce.Do(func() { go l.run() })
+	}
+
+	dropped := false
+
+	select {
+	case <-l.drops:
+		dropped = true
+	case <-time.After(l.DropTimeout):
+	}
+
+	return dropped
+}
+
+// run generates the drops. It is called internally as a go routine.
+func (l *LocalLimit) run() {
+	l.dropStarted.Store(true)
+	l.lastIter = time.Now()
+
+	var iterTime time.Duration
+	var drops float64
+	var fillDrops int64
+
+	for !l.stop.Load() {
+		time.Sleep(l.SleepInterval)
+		iterTime = time.Since(l.lastIter)
+		drops = iterTime.Seconds()*l.TargetRate + l.overflow
+
+		fillDrops = min(l.MaxDrops-int64(len(l.drops)), int64(drops))
+
+		for range fillDrops {
+			l.drops <- drop{}
+		}
+
+		if fillDrops == int64(drops) {
+			l.overflow = drops - float64(int64(drops))
+		} else {
+			// if we had to cut the drops, there is also no overflow
+			l.overflow = 0
+		}
+
+		l.lastIter = time.Now()
+	}
 }

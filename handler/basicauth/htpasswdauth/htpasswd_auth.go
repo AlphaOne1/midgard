@@ -27,20 +27,6 @@ type HTPassWDAuth struct {
 	auth *htpasswd.File
 }
 
-// Authorize checks if for a given username the password hash matches the
-// one stored in the used htpasswd file.
-func (a *HTPassWDAuth) Authorize(username, password string) (bool, error) {
-	if a == nil {
-		return false, ErrNotInitialized
-	}
-
-	if a.auth == nil {
-		return false, ErrNotInitialized
-	}
-
-	return a.auth.Match(username, password), nil
-}
-
 // WithAuthInput configures the htpasswd file to be read from the
 // given io.Reader.
 func WithAuthInput(in io.Reader) func(a *HTPassWDAuth) error {
@@ -92,4 +78,18 @@ func New(options ...func(*HTPassWDAuth) error) (*HTPassWDAuth, error) {
 	}
 
 	return &auth, nil
+}
+
+// Authorize checks if for a given username the password hash matches the
+// one stored in the used htpasswd file.
+func (a *HTPassWDAuth) Authorize(username, password string) (bool, error) {
+	if a == nil {
+		return false, ErrNotInitialized
+	}
+
+	if a.auth == nil {
+		return false, ErrNotInitialized
+	}
+
+	return a.auth.Match(username, password), nil
 }
